@@ -355,7 +355,10 @@ eas submit --platform ios
 
 - Node.js 18+ and npm
 - Expo CLI (`npx expo`)
-- Expo Go app on physical device, or Android Studio / Xcode for emulators
+- **Expo Go client version 54.0.8** (SDK 54) on your physical device
+- Android Studio / Xcode for emulators (optional)
+
+> **Expo SDK:** This project targets **Expo SDK 54** (`expo ~54.0.0`) to match Expo Go 54.x. If you see an incompatibility error, ensure your Expo Go app is SDK 54 and run `npx expo install --fix` after `npm install`.
 
 ### Setup
 

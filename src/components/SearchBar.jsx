@@ -1,88 +1,117 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
-import { TextInput, Button } from 'react-native-paper';
-import { COLORS, SPACING, TOUCH_TARGET_MIN } from '../utils/constants';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { Animated, StyleSheet, TextInput, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import AnimatedPressable from './AnimatedPressable';
+import GradientButton from './GradientButton';
+import { useTheme } from '../context/ThemeContext';
+import { ANIMATION, FONT_SIZES, RADIUS, SPACING } from '../utils/constants';
 
 /**
- * Reusable search bar with input field and search button.
+ * Pill search input with gradient CTA and focus glow transition.
  */
 const SearchBar = ({
   value,
   onChangeText,
   onSearch,
   loading = false,
-  placeholder = 'Enter a word to search...',
+  placeholder = 'Enter an English word',
   autoFocus = false,
 }) => {
-  const handleSubmit = () => {
-    if (!loading) {
-      onSearch();
-    }
-  };
+  const { colors, shadow } = useTheme();
+  const borderAnim = useRef(new Animated.Value(0)).current;
+  const [focused, setFocused] = React.useState(false);
+
+  const styles = useMemo(
+    () =>
+      StyleSheet.create({
+        container: { gap: SPACING.md },
+        inputWrapper: {
+          flexDirection: 'row',
+          alignItems: 'center',
+          backgroundColor: colors.surface,
+          borderRadius: RADIUS.pill,
+          paddingHorizontal: SPACING.md,
+          minHeight: 56,
+          borderWidth: 1.5,
+          gap: SPACING.sm,
+        },
+        input: {
+          flex: 1,
+          fontSize: FONT_SIZES.md,
+          color: colors.text,
+          paddingVertical: SPACING.md,
+        },
+      }),
+    [colors]
+  );
+
+  useEffect(() => {
+    Animated.timing(borderAnim, {
+      toValue: focused ? 1 : 0,
+      duration: ANIMATION.fast,
+      useNativeDriver: false,
+    }).start();
+  }, [focused, borderAnim]);
+
+  const borderColor = borderAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.borderLight, colors.primaryLight],
+  });
+
+  const shadowOpacity = borderAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.06, 0.18],
+  });
 
   return (
     <View style={styles.container}>
-      <TextInput
-        mode="outlined"
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        style={styles.input}
-        outlineColor={COLORS.border}
-        activeOutlineColor={COLORS.primary}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        onSubmitEditing={handleSubmit}
-        editable={!loading}
-        autoFocus={autoFocus}
-        accessibilityLabel="Search word input"
-        accessibilityHint="Enter an English word to look up its definition"
-        left={<TextInput.Icon icon="magnify" />}
-        right={
-          value ? (
-            <TextInput.Icon
-              icon="close-circle"
-              onPress={() => onChangeText('')}
-              accessibilityLabel="Clear search input"
+      <Animated.View
+        style={[
+          styles.inputWrapper,
+          shadow.search,
+          { borderColor, shadowOpacity },
+        ]}
+      >
+        <MaterialCommunityIcons
+          name="magnify"
+          size={22}
+          color={focused ? colors.primary : colors.textLight}
+        />
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textLight}
+          style={styles.input}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={() => !loading && onSearch()}
+          editable={!loading}
+          autoFocus={autoFocus}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          accessibilityLabel="Search word input"
+        />
+        {value ? (
+          <AnimatedPressable onPress={() => onChangeText('')} scaleTo={0.9}>
+            <MaterialCommunityIcons
+              name="close-circle"
+              size={20}
+              color={colors.textLight}
             />
-          ) : null
-        }
-      />
-      <Button
-        mode="contained"
-        onPress={handleSubmit}
+          </AnimatedPressable>
+        ) : null}
+      </Animated.View>
+
+      <GradientButton
+        label="Search"
+        onPress={onSearch}
         loading={loading}
         disabled={loading}
-        style={styles.button}
-        contentStyle={styles.buttonContent}
-        buttonColor={COLORS.primary}
-        icon="arrow-right"
-        accessibilityLabel="Search button"
-        accessibilityRole="button"
-        accessibilityState={{ disabled: loading }}
-      >
-        Search
-      </Button>
+      />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    gap: SPACING.md,
-  },
-  input: {
-    backgroundColor: COLORS.surface,
-    fontSize: 16,
-  },
-  button: {
-    borderRadius: 8,
-    minHeight: TOUCH_TARGET_MIN,
-  },
-  buttonContent: {
-    minHeight: TOUCH_TARGET_MIN,
-  },
-});
 
 export default SearchBar;

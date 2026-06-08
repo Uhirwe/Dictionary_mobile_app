@@ -6,6 +6,7 @@ import {
   clearSearchHistory as clearStoredHistory,
 } from '../storage/historyStorage';
 import { validateSearchInput } from '../utils/validators';
+import { ERROR_TYPES } from '../utils/constants';
 
 const HistoryContext = createContext(null);
 
@@ -17,6 +18,7 @@ export const HistoryProvider = ({ children }) => {
   const [currentWord, setCurrentWord] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorType, setErrorType] = useState(null);
   const [lastSearchTerm, setLastSearchTerm] = useState('');
 
   useEffect(() => {
@@ -38,12 +40,15 @@ export const HistoryProvider = ({ children }) => {
 
     if (!validation.isValid) {
       setError(validation.error);
+      setErrorType(ERROR_TYPES.VALIDATION);
       setCurrentWord(null);
+      setLoading(false);
       return null;
     }
 
     setLoading(true);
     setError(null);
+    setErrorType(null);
     setLastSearchTerm(validation.sanitized);
 
     try {
@@ -51,13 +56,18 @@ export const HistoryProvider = ({ children }) => {
       setCurrentWord(wordData);
 
       if (saveHistory) {
-        const updatedHistory = await saveToSearchHistory(wordData.word);
+        const updatedHistory = await saveToSearchHistory({
+          word: wordData.word,
+          phonetic: wordData.phonetic,
+          partOfSpeech: wordData.meanings?.[0]?.partOfSpeech || '',
+        });
         setSearchHistory(updatedHistory);
       }
 
       return wordData;
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again later.');
+      setErrorType(err.type || ERROR_TYPES.API_FAILURE);
       setCurrentWord(null);
       return null;
     } finally {
@@ -91,6 +101,7 @@ export const HistoryProvider = ({ children }) => {
    */
   const clearError = useCallback(() => {
     setError(null);
+    setErrorType(null);
   }, []);
 
   const value = {
@@ -98,6 +109,7 @@ export const HistoryProvider = ({ children }) => {
     currentWord,
     loading,
     error,
+    errorType,
     lastSearchTerm,
     searchWord,
     retrySearch,

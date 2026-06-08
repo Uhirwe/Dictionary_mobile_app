@@ -1,22 +1,37 @@
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
-import { PaperProvider, MD3LightTheme } from 'react-native-paper';
+import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
+import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HistoryProvider } from './context/HistoryContext';
+import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { RootNavigator } from './navigation/DrawerNavigator';
-import { COLORS } from './utils/constants';
 
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: COLORS.primary,
-    secondary: COLORS.secondary,
-    background: COLORS.background,
-    surface: COLORS.surface,
-    error: COLORS.error,
-  },
+const AppContent = () => {
+  const { isDark, paperTheme, statusBarStyle, colors } = useTheme();
+
+  const navigationTheme = {
+    ...(isDark ? DarkTheme : DefaultTheme),
+    colors: {
+      ...(isDark ? DarkTheme.colors : DefaultTheme.colors),
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.surface,
+      text: colors.text,
+      border: colors.border,
+    },
+  };
+
+  return (
+    <PaperProvider theme={paperTheme}>
+      <HistoryProvider>
+        <NavigationContainer theme={navigationTheme}>
+          <StatusBar style={statusBarStyle} />
+          <RootNavigator />
+        </NavigationContainer>
+      </HistoryProvider>
+    </PaperProvider>
+  );
 };
 
 /**
@@ -25,14 +40,9 @@ const theme = {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <PaperProvider theme={theme}>
-        <HistoryProvider>
-          <NavigationContainer>
-            <StatusBar style="light" />
-            <RootNavigator />
-          </NavigationContainer>
-        </HistoryProvider>
-      </PaperProvider>
+      <ThemeProvider>
+        <AppContent />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

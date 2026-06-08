@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { STORAGE_KEYS, MAX_HISTORY_ITEMS } from '../utils/constants';
+import { getHistoryWord, normalizeHistoryItem } from '../utils/historyHelpers';
 
 /**
  * Loads search history from AsyncStorage.
- * @returns {Promise<string[]>} Array of previously searched words (most recent first)
+ * @returns {Promise<Array>} Array of history items (most recent first)
  */
 export const loadSearchHistory = async () => {
   try {
@@ -12,7 +13,10 @@ export const loadSearchHistory = async () => {
       return [];
     }
     const parsed = JSON.parse(stored);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.map(normalizeHistoryItem);
   } catch (error) {
     console.error('Failed to load search history:', error);
     return [];
@@ -20,22 +24,45 @@ export const loadSearchHistory = async () => {
 };
 
 /**
- * Saves a word to search history, preventing duplicates and keeping most recent first.
- * @param {string} word - Word to add to history
- * @returns {Promise<string[]>} Updated history array
+ * Saves a word entry to search history with metadata and search count.
+ * @param {Object|string} entry - Word data or word string
+ * @returns {Promise<Array>} Updated history array
  */
-export const saveToSearchHistory = async (word) => {
+export const saveToSearchHistory = async (entry) => {
   try {
-    const normalizedWord = word.trim().toLowerCase();
+    const incoming =
+      typeof entry === 'string'
+        ? normalizeHistoryItem(entry)
+        : normalizeHistoryItem({
+            word: entry?.word,
+            phonetic: entry?.phonetic,
+            partOfSpeech: entry?.partOfSpeech,
+            searchedAt: new Date().toISOString(),
+          });
+
+    const normalizedWord = incoming.word.trim().toLowerCase();
     if (!normalizedWord) {
       return [];
     }
 
     const currentHistory = await loadSearchHistory();
-    const filtered = currentHistory.filter(
-      (item) => item.toLowerCase() !== normalizedWord
+    const existing = currentHistory.find(
+      (item) => getHistoryWord(item).toLowerCase() === normalizedWord
     );
-    const updatedHistory = [word.trim(), ...filtered].slice(0, MAX_HISTORY_ITEMS);
+
+    const newEntry = {
+      word: incoming.word.trim(),
+      phonetic: incoming.phonetic || existing?.phonetic || '',
+      partOfSpeech: incoming.partOfSpeech || existing?.partOfSpeech || '',
+      searchedAt: new Date().toISOString(),
+      searchCount: existing ? (existing.searchCount || 1) + 1 : 1,
+    };
+
+    const filtered = currentHistory.filter(
+      (item) => getHistoryWord(item).toLowerCase() !== normalizedWord
+    );
+
+    const updatedHistory = [newEntry, ...filtered].slice(0, MAX_HISTORY_ITEMS);
 
     await AsyncStorage.setItem(
       STORAGE_KEYS.SEARCH_HISTORY,

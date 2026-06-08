@@ -14,6 +14,7 @@ export const sanitizeSearchInput = (input) => {
 
 /**
  * Validates search input before API call.
+ * Checks (in order): empty, length, multiple words, numbers, symbols.
  * @param {string} input - Raw search input
  * @returns {{ isValid: boolean, sanitized: string, error: string | null }}
  */
@@ -32,15 +33,31 @@ export const validateSearchInput = (input) => {
     return {
       isValid: false,
       sanitized,
-      error: 'Search term is too long. Please enter a shorter word.',
+      error: ERROR_MESSAGES.SEARCH_TOO_LONG,
     };
   }
 
-  if (!/^[a-zA-Z\s'-]+$/.test(sanitized)) {
+  if (/\s/.test(sanitized)) {
     return {
       isValid: false,
       sanitized,
-      error: 'Please enter a valid English word.',
+      error: ERROR_MESSAGES.MULTIPLE_WORDS,
+    };
+  }
+
+  if (/\d/.test(sanitized)) {
+    return {
+      isValid: false,
+      sanitized,
+      error: ERROR_MESSAGES.CONTAINS_NUMBERS,
+    };
+  }
+
+  if (!/^[a-zA-Z'-]+$/.test(sanitized)) {
+    return {
+      isValid: false,
+      sanitized,
+      error: ERROR_MESSAGES.CONTAINS_SYMBOLS,
     };
   }
 
